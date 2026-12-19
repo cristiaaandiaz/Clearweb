@@ -1,0 +1,67 @@
+{
+  "manifest_version": 3,
+  "name": "ClearWeb — Adblock y privacidad",
+  "short_name": "ClearWeb",
+  "version": "1.0.0",
+  "description": "Adblock ligero con bloqueo de rastreadores y anuncios de YouTube. Reglas nativas, filtrado cosmético y sin telemetría.",
+  "minimum_chrome_version": "116",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "ClearWeb",
+    "default_popup": "src/popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "background": {
+    "service_worker": "src/background/service-worker.js",
+    "type": "module"
+  },
+  "options_ui": {
+    "page": "src/options/options.html",
+    "open_in_tab": true
+  },
+  "permissions": ["declarativeNetRequest", "storage", "activeTab"],
+  "host_permissions": ["<all_urls>"],
+  "declarative_net_request": {
+    "rule_resources": [
+      { "id": "ads", "enabled": true, "path": "rules/ads.json" },
+      { "id": "trackers", "enabled": true, "path": "rules/trackers.json" },
+      { "id": "annoyances", "enabled": true, "path": "rules/annoyances.json" },
+      { "id": "youtube", "enabled": true, "path": "rules/youtube.json" },
+      { "id": "fixes", "enabled": true, "path": "rules/fixes.json" }
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": [
+        "src/content/site-css.js",
+        "src/content/generic-css.js",
+        "src/content/content.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false
+    },
+    {
+      "matches": ["*://*.youtube.com/*", "*://*.youtube-nocookie.com/*"],
+      "js": ["src/content/youtube-main.js"],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true
+    },
+    {
+      "matches": ["*://*.youtube.com/*", "*://*.youtube-nocookie.com/*"],
+      "js": ["src/content/youtube.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ]
+}

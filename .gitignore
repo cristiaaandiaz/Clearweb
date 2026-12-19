@@ -1,0 +1,9 @@
+# Caché de Chrome al cargar la extensión descomprimida (se regenera sola)
+_metadata/
+
+# Listas originales descargadas por scripts/build-lists.mjs
+scripts/.cache/
+
+# Empaquetados
+*.zip
+node_modules/

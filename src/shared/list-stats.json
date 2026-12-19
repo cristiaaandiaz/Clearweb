@@ -1,0 +1,88 @@
+{
+  "generatedAt": "2026-12-19T01:34:45.200Z",
+  "rulesets": {
+    "ads": {
+      "rules": 20000,
+      "available": 55372,
+      "bytes": 2233663
+    },
+    "trackers": {
+      "rules": 15000,
+      "available": 59569,
+      "bytes": 1808775
+    },
+    "annoyances": {
+      "rules": 4000,
+      "available": 4204,
+      "bytes": 511754
+    },
+    "fixes": {
+      "rules": 33,
+      "available": 33,
+      "bytes": 5532
+    }
+  },
+  "cosmetic": {
+    "generic": 1300,
+    "genericAvailable": 40998,
+    "sites": 62,
+    "siteSelectors": 751
+  },
+  "totalRules": 39033,
+  "sources": [
+    {
+      "id": "easylist",
+      "url": "https://easylist.to/easylist/easylist.txt",
+      "category": "ads",
+      "license": "GPLv3 / CC BY-SA 3.0"
+    },
+    {
+      "id": "easyprivacy",
+      "url": "https://easylist.to/easylist/easyprivacy.txt",
+      "category": "trackers",
+      "license": "GPLv3 / CC BY-SA 3.0"
+    },
+    {
+      "id": "ublock-filters",
+      "url": "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/filters.txt",
+      "category": "ads",
+      "license": "GPLv3"
+    },
+    {
+      "id": "ublock-privacy",
+      "url": "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/privacy.txt",
+      "category": "trackers",
+      "license": "GPLv3"
+    },
+    {
+      "id": "ublock-quickfixes",
+      "url": "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/quick-fixes.txt",
+      "category": "fixes",
+      "license": "GPLv3"
+    },
+    {
+      "id": "ublock-cookies",
+      "url": "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/annoyances-cookies.txt",
+      "category": "annoyances",
+      "license": "GPLv3"
+    },
+    {
+      "id": "ublock-annoyances",
+      "url": "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/annoyances-others.txt",
+      "category": "annoyances",
+      "license": "GPLv3"
+    },
+    {
+      "id": "fanboy-annoyance",
+      "url": "https://easylist.to/easylist/fanboy-annoyance.txt",
+      "category": "annoyances",
+      "license": "GPLv3 / CC BY-SA 3.0"
+    },
+    {
+      "id": "ublock-badware",
+      "url": "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/badware.txt",
+      "category": "trackers",
+      "license": "GPLv3"
+    }
+  ]
+}

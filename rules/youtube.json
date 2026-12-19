@@ -1,0 +1,50 @@
+[
+  {
+    "id": 1,
+    "priority": 50,
+    "action": { "type": "block" },
+    "condition": { "urlFilter": "||youtube.com/api/stats/ads" }
+  },
+  {
+    "id": 2,
+    "priority": 50,
+    "action": { "type": "block" },
+    "condition": { "urlFilter": "||youtube.com/get_midroll_info" }
+  },
+  {
+    "id": 3,
+    "priority": 50,
+    "action": { "type": "block" },
+    "condition": { "urlFilter": "||youtube.com/pagead/" }
+  },
+  {
+    "id": 4,
+    "priority": 50,
+    "action": { "type": "block" },
+    "condition": { "urlFilter": "||youtube.com/youtubei/v1/player/ad_break" }
+  },
+  {
+    "id": 5,
+    "priority": 50,
+    "action": { "type": "block" },
+    "condition": { "urlFilter": "||youtube.com/api/stats/atr" }
+  },
+  {
+    "id": 6,
+    "priority": 50,
+    "action": { "type": "block" },
+    "condition": { "urlFilter": "||youtube.com/ptracking" }
+  },
+  {
+    "id": 7,
+    "priority": 50,
+    "action": { "type": "block" },
+    "condition": { "urlFilter": "||youtube.com/api/stats/ads*" }
+  },
+  {
+    "id": 8,
+    "priority": 50,
+    "action": { "type": "block" },
+    "condition": { "urlFilter": "||youtube-nocookie.com/get_midroll_info" }
+  }
+]

@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ClearWeb — Ajustes</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <img src="../../icons/icon48.png" alt="" width="36" height="36" />
+          <div>
+            <h1>ClearWeb</h1>
+            <p>Adblock ligero, privacidad y YouTube sin anuncios</p>
+          </div>
+        </div>
+        <nav class="tabs" role="tablist">
+          <button class="tab active" data-tab="general" role="tab">General</button>
+          <button class="tab" data-tab="lists" role="tab">Listas</button>
+          <button class="tab" data-tab="filters" role="tab">Filtros</button>
+          <button class="tab" data-tab="advanced" role="tab">Avanzado</button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <!-- GENERAL -->
+      <section class="panel active" id="panel-general">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Protección</h2>
+              <p>Controla qué hace ClearWeb en todos los sitios.</p>
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-text">
+              <strong>Activar ClearWeb</strong>
+              <span>Interruptor general. Al desactivarlo no se bloquea nada.</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="opt-enabled" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="row">
+            <div class="row-text">
+              <strong>Filtrado cosmético</strong>
+              <span>Oculta banners y huecos publicitarios con CSS (muy bajo consumo).</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="opt-cosmetic" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="row">
+            <div class="row-text">
+              <strong>Mejoras para YouTube</strong>
+              <span>Elimina anuncios de vídeo, midrolls y banners del reproductor y del feed.</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="opt-youtube" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Lista blanca</h2>
+              <p>
+                Dominios donde no se bloquea nada. Se incluyen todos sus subdominios. Los
+                cambios de red se aplican al recargar la página.
+              </p>
+            </div>
+          </div>
+          <form class="inline-form" id="allowlist-form">
+            <input
+              type="text"
+              id="allowlist-input"
+              placeholder="ejemplo.com"
+              autocomplete="off"
+              spellcheck="false"
+              aria-label="Dominio a permitir"
+            />
+            <button class="btn primary" type="submit">Añadir dominio</button>
+          </form>
+          <div class="pill-list" id="allowlist-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Estadísticas</h2>
+              <p>Totales acumulados de elementos ocultos y anuncios de YouTube evitados.</p>
+            </div>
+          </div>
+          <div class="stat-grid">
+            <div class="stat">
+              <b id="stat-cosmetic">0</b>
+              <span>Elementos ocultos</span>
+            </div>
+            <div class="stat">
+              <b id="stat-youtube">0</b>
+              <span>Anuncios de YouTube evitados</span>
+            </div>
+          </div>
+          <button class="btn ghost" id="reset-stats" type="button">Reiniciar estadísticas</button>
+        </div>
+      </section>
+
+      <!-- LISTAS -->
+      <section class="panel" id="panel-lists">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Listas de filtros</h2>
+              <p>
+                Todas las listas se compilan a reglas nativas de Chrome
+                (<code>declarativeNetRequest</code>), por lo que no consumen CPU en cada página.
+              </p>
+            </div>
+          </div>
+          <div class="ruleset-list" id="ruleset-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Fuentes y compilación</h2>
+              <p id="build-info">Cargando información…</p>
+            </div>
+          </div>
+          <div class="sources" id="sources-list"></div>
+          <pre class="code-block">npm run build:refresh   # vuelve a descargar las listas y regenera las reglas</pre>
+        </div>
+      </section>
+
+      <!-- FILTROS -->
+      <section class="panel" id="panel-filters">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Filtros personalizados</h2>
+              <p>
+                Sintaxis compatible con Adblock/uBlock. Un filtro por línea. Los filtros de red
+                se aplican como reglas dinámicas (máximo 5.000); los cosméticos se aplican al
+                instante.
+              </p>
+            </div>
+          </div>
+          <textarea
+            id="custom-filters"
+            spellcheck="false"
+            rows="12"
+            placeholder="Ejemplos:&#10;||tracking.ejemplo.com^&#10;@@||miweb.com/necesario.js$script&#10;ejemplo.com##.mi-banner-molesto&#10;##.popup-suscripcion"
+          ></textarea>
+          <div class="actions-row">
+            <button class="btn primary" id="save-filters" type="button">Guardar filtros</button>
+            <span class="feedback" id="filters-feedback"></span>
+          </div>
+          <details class="help">
+            <summary>Ayuda de sintaxis</summary>
+            <ul>
+              <li><code>||dominio.com^</code> bloquea peticiones a ese dominio y subdominios.</li>
+              <li><code>@@||dominio.com/ruta.js$script</code> crea una excepción.</li>
+              <li><code>$script</code>, <code>$image</code>, <code>$xmlhttprequest</code>, <code>$third-party</code>, <code>$domain=web.com</code> limitan el filtro.</li>
+              <li><code>dominio.com##.selector</code> oculta elementos sólo en ese dominio; <code>##.selector</code> lo hace en todos.</li>
+              <li>Las líneas que empiezan por <code>!</code> son comentarios.</li>
+            </ul>
+          </details>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Elementos bloqueados con el selector</h2>
+              <p>Reglas creadas con «Bloquear elemento» desde el popup.</p>
+            </div>
+          </div>
+          <div id="element-rules" class="element-rules"></div>
+        </div>
+      </section>
+
+      <!-- AVANZADO -->
+      <section class="panel" id="panel-advanced">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Copia de seguridad</h2>
+              <p>Exporta o importa ajustes, lista blanca, reglas de elementos y filtros propios.</p>
+            </div>
+          </div>
+          <div class="actions-row">
+            <button class="btn primary" id="export-btn" type="button">Exportar ajustes</button>
+            <button class="btn" id="import-btn" type="button">Importar ajustes</button>
+            <input type="file" id="import-file" accept="application/json,.json" hidden />
+            <span class="feedback" id="backup-feedback"></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Restablecer</h2>
+              <p>Vuelve a la configuración de fábrica. No borra las estadísticas.</p>
+            </div>
+          </div>
+          <button class="btn danger" id="reset-all" type="button">Restablecer ajustes</button>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Acerca de ClearWeb</h2>
+              <p id="about-version">Versión 1.0.0</p>
+            </div>
+          </div>
+          <div class="about-grid">
+            <div>
+              <h3>Motor</h3>
+              <ul>
+                <li>Reglas nativas <code>declarativeNetRequest</code> (sin proxy ni servidores).</li>
+                <li>Filtrado cosmético con hojas de estilo adoptadas (sin inyección de HTML).</li>
+                <li>Parche de respuestas JSON del reproductor de YouTube en el mundo MAIN.</li>
+                <li>Sin telemetría, sin cuentas y sin conexiones externas en tiempo de ejecución.</li>
+              </ul>
+            </div>
+            <div>
+              <h3>Créditos y licencias</h3>
+              <ul>
+                <li>Listas: EasyList y EasyPrivacy (GPLv3 / CC BY-SA 3.0).</li>
+                <li>Listas: uBlock Origin uAssets y Fanboy Annoyance (GPLv3).</li>
+                <li>Código de la extensión: GPL-3.0-or-later.</li>
+              </ul>
+              <p class="muted">
+                ClearWeb es un proyecto independiente y no está afiliado a Google, YouTube ni a
+                los proyectos cuyas listas utiliza.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="toast" id="toast" role="status" hidden></div>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>
