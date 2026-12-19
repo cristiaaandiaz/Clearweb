@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { ALL_RESOURCE_TYPES } from '../src/shared/filter-compiler.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const RULESETS = ['ads', 'trackers', 'annoyances', 'youtube', 'fixes'];
+const RULESETS = ['ads', 'trackers', 'annoyances', 'popups', 'youtube', 'fixes'];
 const VALID_TYPES = new Set(['main_frame', ...ALL_RESOURCE_TYPES]);
 const VALID_ACTIONS = new Set(['block', 'allow', 'allowAllRequests', 'upgradeScheme', 'redirect', 'modifyHeaders']);
 const DOMAIN_RE = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/i;
@@ -74,8 +74,14 @@ const allRules = RULESETS.flatMap((name) =>
   JSON.parse(fs.readFileSync(path.join(ROOT, 'rules', `${name}.json`), 'utf8')),
 );
 const filters = new Set(allRules.map((rule) => rule.condition.urlFilter));
-for (const required of ['||doubleclick.net^', '||googlesyndication.com^', '||google-analytics.com^', '||pubmatic.com^', '||youtube.com/pagead/', '||youtube.com/api/stats/ads']) {
+for (const required of ['||doubleclick.net^', '||googlesyndication.com^', '||google-analytics.com^', '||pubmatic.com^', '||youtube.com/pagead/', '||youtube.com/api/stats/ads', '||latgw.fun^', '||dingerepilobe.com^', '||wokefloorer.com^']) {
   if (!filters.has(required)) fail('esencial', required, 'falta el filtro esencial');
+}
+
+// El ruleset de emergentes debe bloquear navegaciones main_frame (popups).
+const popupRules = JSON.parse(fs.readFileSync(path.join(ROOT, 'rules', 'popups.json'), 'utf8'));
+if (!popupRules.some((rule) => rule.action?.type === 'block' && rule.condition?.resourceTypes?.includes('main_frame'))) {
+  fail('popups', '-', 'no hay reglas de bloqueo con main_frame');
 }
 
 // Content scripts referenciados por el manifest

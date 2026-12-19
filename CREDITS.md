@@ -8,9 +8,9 @@ Las listas se descargan en tiempo de compilación desde sus fuentes oficiales, s
 
 | Lista | Fuente | Uso en ClearWeb | Licencia |
 | --- | --- | --- | --- |
-| EasyList | <https://easylist.to/easylist/easylist.txt> | Anuncios | GPLv3 / CC BY-SA 3.0 |
+| EasyList | <https://easylist.to/easylist/easylist.txt> | Anuncios y ventanas emergentes (`$popup`) | GPLv3 / CC BY-SA 3.0 |
 | EasyPrivacy | <https://easylist.to/easylist/easyprivacy.txt> | Rastreadores | GPLv3 / CC BY-SA 3.0 |
-| uBlock Origin — uAssets Filters | <https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/filters.txt> | Anuncios | GPLv3 |
+| uBlock Origin — uAssets Filters | <https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/filters.txt> | Anuncios y ventanas emergentes (`$popup`) | GPLv3 |
 | uBlock Origin — uAssets Privacy | <https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/privacy.txt> | Rastreadores | GPLv3 |
 | uBlock Origin — uAssets Quick Fixes | <https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/quick-fixes.txt> | Correcciones | GPLv3 |
 | uBlock Origin — uAssets Annoyances (cookies) | <https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/annoyances-cookies.txt> | Molestias | GPLv3 |
@@ -23,9 +23,11 @@ Las listas se descargan en tiempo de compilación desde sus fuentes oficiales, s
 
 Las listas son obras derivadas de sus autores; ClearWeb sólo las transforma al formato de Chrome. Los archivos originales sin transformar quedan en `scripts/.cache/` tras la compilación.
 
+El ruleset `popups` incluye además una pequeña lista mantenida a mano con dominios de scripts de popunder observados en webs reales (`latgw.fun`, `dingerepilobe.com`, `wokefloorer.com`), definida en `scripts/build-lists.mjs`.
+
 ## Ideas y técnicas
 
-- **uBlock Origin** (<https://github.com/gorhill/uBlock>): inspiración para el compilador de filtros, el preprocesador `!#if` y la técnica de «podar JSON» (`json-prune`) en el reproductor de YouTube.
+- **uBlock Origin** (<https://github.com/gorhill/uBlock>): inspiración para el compilador de filtros, el preprocesador `!#if`, la neutralización de popunders/clickjacking en el mundo MAIN y la técnica de «podar JSON» (`json-prune`) en el reproductor de YouTube.
 - **AdGuard / Adblock Plus**: sintaxis de filtros y convenciones de opciones.
 - **Chrome Extensions — declarativeNetRequest** (<https://developer.chrome.com/docs/extensions/reference/api/declarativeNetRequest>): reglas estáticas, dinámicas y de sesión, `allowAllRequests`, `getMatchedRules` y contador de acciones en el badge.
 

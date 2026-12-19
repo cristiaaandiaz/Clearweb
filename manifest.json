@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "ClearWeb — Adblock y privacidad",
   "short_name": "ClearWeb",
-  "version": "1.0.0",
-  "description": "Adblock ligero con bloqueo de rastreadores y anuncios de YouTube. Reglas nativas, filtrado cosmético y sin telemetría.",
+  "version": "1.0.1",
+  "description": "Adblock ligero con bloqueo de rastreadores, ventanas emergentes y anuncios de YouTube. Reglas nativas, filtrado cosmético y sin telemetría.",
   "minimum_chrome_version": "116",
   "icons": {
     "16": "icons/icon16.png",
@@ -35,11 +35,19 @@
       { "id": "ads", "enabled": true, "path": "rules/ads.json" },
       { "id": "trackers", "enabled": true, "path": "rules/trackers.json" },
       { "id": "annoyances", "enabled": true, "path": "rules/annoyances.json" },
+      { "id": "popups", "enabled": true, "path": "rules/popups.json" },
       { "id": "youtube", "enabled": true, "path": "rules/youtube.json" },
       { "id": "fixes", "enabled": true, "path": "rules/fixes.json" }
     ]
   },
   "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["src/content/popup-guard.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
+    },
     {
       "matches": ["<all_urls>"],
       "js": [

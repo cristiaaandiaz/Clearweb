@@ -6,7 +6,7 @@ export const RULESET_LIST = [
   {
     id: 'ads',
     name: 'Anuncios',
-    description: 'Banners, anuncios emergentes y redes publicitarias (EasyList + uAssets).',
+    description: 'Banners, redes publicitarias y scripts de anuncios (EasyList + uAssets).',
   },
   {
     id: 'trackers',
@@ -18,6 +18,12 @@ export const RULESET_LIST = [
     id: 'annoyances',
     name: 'Molestias',
     description: 'Avisos de cookies, popups de suscripción y widgets intrusivos.',
+  },
+  {
+    id: 'popups',
+    name: 'Emergentes',
+    description:
+      'Ventanas emergentes y popunders: filtros $popup/$popunder y bloqueo de scripts de popunder.',
   },
   {
     id: 'youtube',
@@ -39,6 +45,7 @@ export const DEFAULT_SETTINGS = {
     ads: true,
     trackers: true,
     annoyances: true,
+    popups: true,
     youtube: true,
     fixes: true,
   },

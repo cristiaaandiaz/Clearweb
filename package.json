@@ -1,8 +1,8 @@
 {
   "name": "clearweb-adblock",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
-  "description": "ClearWeb: adblock ligero, bloqueo de rastreadores y limpieza de YouTube para Chrome (Manifest V3).",
+  "description": "ClearWeb: adblock ligero, bloqueo de rastreadores, ventanas emergentes y limpieza de YouTube para Chrome (Manifest V3).",
   "type": "module",
   "scripts": {
     "build": "node scripts/build-lists.mjs",

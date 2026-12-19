@@ -18,7 +18,19 @@ import {
   isUsableCosmeticSelector,
   isValidDomain,
   parseCosmeticFilter,
+  splitFilterOptions,
 } from '../src/shared/filter-compiler.js';
+
+/** ¿La línea es un filtro de ventanas emergentes ($popup / $popunder)? */
+function isPopupFilter(line) {
+  const source = line.startsWith('@@') ? line.slice(2) : line;
+  const { options } = splitFilterOptions(source);
+  if (!options) return false;
+  return options.split(',').some((raw) => {
+    const key = raw.trim().replace(/^~+/, '').split('=')[0].toLowerCase();
+    return key === 'popup' || key === 'popunder';
+  });
+}
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE_DIR = path.join(ROOT, 'scripts', '.cache');
@@ -90,8 +102,20 @@ const LIMITS = {
   ads: 20000,
   trackers: 15000,
   annoyances: 4000,
+  popups: 3000,
   fixes: 100,
 };
+
+/**
+ * Dominios de scripts de popunder/popups que no suelen estar en las listas
+ * (rotan de dominio con frecuencia) y que hemos visto inyectar ventanas
+ * emergentes al pulsar en cualquier parte de la página.
+ */
+const POPUP_SCRIPT_DOMAINS = [
+  'latgw.fun',
+  'dingerepilobe.com',
+  'wokefloorer.com',
+];
 
 const GENERIC_CSS_LIMIT = 1300;
 const SITE_SELECTOR_LIMIT = 90;
@@ -505,6 +529,7 @@ async function main() {
     ads: [],
     trackers: [],
     annoyances: [],
+    popups: [],
     fixes: [],
   };
   const signatureOf = (rule) => JSON.stringify([rule.action, rule.condition]);
@@ -564,10 +589,11 @@ async function main() {
         continue;
       }
 
+      const popupFilter = isPopupFilter(line);
       const rule = compileNetworkFilter(line, { id: 1, priority: 10 });
       if (!rule) continue;
       delete rule.id;
-      if (addRule(source.category, rule)) networkCount += 1;
+      if (addRule(popupFilter ? 'popups' : source.category, rule)) networkCount += 1;
     }
     console.log(`red ${networkCount} · cosmético ${cosmeticCount}`);
   }
@@ -583,6 +609,17 @@ async function main() {
         condition: { urlFilter },
       });
     }
+  }
+
+  // Scripts de popunder: bloqueo directo del script (el guardián de popups del
+  // content script cubre además los dominios que roten).
+  for (const domain of POPUP_SCRIPT_DOMAINS) {
+    addRule('popups', {
+      _essential: true,
+      priority: 10,
+      action: { type: 'block' },
+      condition: { urlFilter: `||${domain}^` },
+    });
   }
 
   // ---- Rulesets de red -----------------------------------------------------

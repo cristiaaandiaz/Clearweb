@@ -64,9 +64,6 @@ const UNSUPPORTED_OPTIONS = new Set([
   'inline-script',
   'inline-font',
   'webrtc',
-  'popup',
-  'document',
-  'doc',
   'elemhide',
   'ehide',
   'generichide',
@@ -168,10 +165,13 @@ export function compileNetworkFilter(rawLine, opts = {}) {
   if (!/[a-z0-9]/i.test(pattern)) return null;
 
   let resourceTypes = null;
+  let hasPositiveTypes = false;
   let excludedResourceTypes = null;
   let domainType = null;
   let important = false;
   let caseSensitive = false;
+  let popup = false;
+  let docOption = false;
   const initiatorDomains = [];
   const excludedInitiatorDomains = [];
 
@@ -191,6 +191,7 @@ export function compileNetworkFilter(rawLine, opts = {}) {
 
       if (key === 'all') {
         resourceTypes = ALL_RESOURCE_TYPES.slice();
+        hasPositiveTypes = true;
         continue;
       }
       const mappedType = TYPE_ALIASES.get(key);
@@ -199,6 +200,7 @@ export function compileNetworkFilter(rawLine, opts = {}) {
           if (!excludedResourceTypes) excludedResourceTypes = new Set();
           excludedResourceTypes.add(mappedType);
         } else {
+          hasPositiveTypes = true;
           if (!resourceTypes) resourceTypes = [];
           if (!resourceTypes.includes(mappedType)) resourceTypes.push(mappedType);
         }
@@ -218,6 +220,19 @@ export function compileNetworkFilter(rawLine, opts = {}) {
       }
       if (key === 'match-case') {
         caseSensitive = true;
+        continue;
+      }
+      // $popup / $popunder: DNR no distingue ventanas emergentes, pero una
+      // ventana nueva es una navegación main_frame. $doc/$document sólo se
+      // admite junto a $popup (p. ej. `||ads.example^$popup,doc`).
+      if (key === 'popup' || key === 'popunder') {
+        if (negated) return null;
+        popup = true;
+        continue;
+      }
+      if (key === 'doc' || key === 'document') {
+        if (negated) return null;
+        docOption = true;
         continue;
       }
       if (key === 'domain' || key === 'from') {
@@ -246,13 +261,25 @@ export function compileNetworkFilter(rawLine, opts = {}) {
     }
   }
 
+  // $document/$doc por sí solo bloquearía páginas normales; sólo tiene
+  // sentido aquí como parte de un filtro de ventanas emergentes.
+  if (docOption && !popup) return null;
+
   if (resourceTypes && resourceTypes.length === 0) return null;
-  if (!resourceTypes) {
+  if (popup && !hasPositiveTypes) {
+    // `$popup` / `$popunder` sin tipos explícitos: sólo la navegación de la
+    // ventana emergente (main_frame). No debe convertirse en una excepción o
+    // bloqueo de todos los recursos del dominio.
+    resourceTypes = ['main_frame'];
+  } else if (!resourceTypes) {
     resourceTypes = ALL_RESOURCE_TYPES.filter(
       (t) => !excludedResourceTypes || !excludedResourceTypes.has(t),
     );
-  } else if (excludedResourceTypes) {
-    resourceTypes = resourceTypes.filter((t) => !excludedResourceTypes.has(t));
+  } else {
+    if (excludedResourceTypes) {
+      resourceTypes = resourceTypes.filter((t) => !excludedResourceTypes.has(t));
+    }
+    if (popup && !resourceTypes.includes('main_frame')) resourceTypes.push('main_frame');
   }
   if (resourceTypes.length === 0) return null;
 
