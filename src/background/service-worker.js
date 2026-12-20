@@ -220,19 +220,17 @@ async function syncCustomRules(settings) {
 }
 
 async function applyBadgeMode(settings) {
-  try {
-    await chrome.declarativeNetRequest.setExtensionActionOptions({
-      displayActionCountAsBadgeText: Boolean(settings.enabled),
-    });
-    await chrome.action.setBadgeBackgroundColor({ color: '#059669' });
-    if (settings.enabled) {
-      await chrome.action.setBadgeText({ text: '' });
-    } else {
-      await chrome.action.setBadgeText({ text: 'OFF' });
-      await chrome.action.setBadgeBackgroundColor({ color: '#6b7280' });
-    }
-  } catch (error) {
-    console.warn('ClearWeb: no se pudo configurar el badge', error);
+  // Chrome 127+ garantiza setExtensionActionOptions; los errores se propagan
+  // al .catch de enqueueSync en lugar de tragarse en silencio.
+  await chrome.declarativeNetRequest.setExtensionActionOptions({
+    displayActionCountAsBadgeText: Boolean(settings.enabled),
+  });
+  await chrome.action.setBadgeBackgroundColor({ color: '#059669' });
+  if (settings.enabled) {
+    await chrome.action.setBadgeText({ text: '' });
+  } else {
+    await chrome.action.setBadgeText({ text: 'OFF' });
+    await chrome.action.setBadgeBackgroundColor({ color: '#6b7280' });
   }
 }
 
@@ -280,16 +278,14 @@ function queueStat(kind, amount) {
 
 async function incrementBadge(tabId, amount) {
   if (!tabId || tabId < 0 || amount <= 0) return;
-  try {
-    const settings = await getSettings();
-    if (!settings.enabled) return;
-    await chrome.declarativeNetRequest.setExtensionActionOptions({
-      tabId,
-      increment: amount,
-    });
-  } catch (error) {
-    /* el badge es opcional: no rompemos nada si falla */
-  }
+  const settings = await getSettings();
+  if (!settings.enabled) return;
+  // Chrome 127+ garantiza setExtensionActionOptions; un fallo se propaga al
+  // .catch del listener de mensajes (el content script ya lo ignora al enviar).
+  await chrome.declarativeNetRequest.setExtensionActionOptions({
+    tabId,
+    increment: amount,
+  });
 }
 
 // ---------------------------------------------------------------------------

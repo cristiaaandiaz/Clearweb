@@ -6,13 +6,24 @@
  *  - Pulsa automáticamente el botón "Saltar anuncio" y acelera el final de los
  *    anuncios no omitibles (silencio + salto al final).
  *  - Cierra el aviso de "bloqueador de anuncios no permitido" si apareciera.
+ *  - Oculta el aviso «¿El vídeo se interrumpe? Descubre por qué».
  *  - Cuenta los anuncios evitados para el badge.
  */
-(() => {
+(async () => {
   'use strict';
 
   const host = location.hostname.toLowerCase();
   if (!/(^|\.)youtube(-nocookie)?\.com$/i.test(host)) return;
+
+  // Utilidades compartidas (se cargan por import() dinámico desde el origen
+  // de la extensión, al ser este un script clásico).
+  let siteDomainShared = (value) => value;
+  try {
+    const shared = await import(chrome.runtime.getURL('shared/constants.js'));
+    siteDomainShared = shared.siteDomain;
+  } catch (error) {
+    console.warn('[ClearWeb] No se pudieron cargar shared/constants.js; se usará el comportamiento por defecto.', error);
+  }
 
   const YT_CSS = `
 #masthead-ad,
@@ -50,6 +61,17 @@ ytd-popup-container:has(ytd-enforcement-message-view-model),
 .ytp-ad-progress-list {
   display: none !important;
 }
+
+/*
+ * Aviso «¿El vídeo se interrumpe? Descubre por qué» (esquina inferior
+ * izquierda). Se selecciona por el enlace de ayuda para no tapar otros
+ * avisos del reproductor (p. ej. "Añadido a la lista de reproducción").
+ */
+yt-notification-action-renderer:has(a[href*="answer/3037019"]),
+snackbar-view-model:has(a[href*="answer/3037019"]),
+#toast:has(a[href*="answer/3037019"]) {
+  display: none !important;
+}
 `;
 
   const SKIP_SELECTORS = [
@@ -79,19 +101,7 @@ ytd-popup-container:has(ytd-enforcement-message-view-model),
     scanAttempts: 0,
   };
 
-  const MULTI_PART = new Set([
-    'co.uk', 'org.uk', 'ac.uk', 'gov.uk', 'com.au', 'net.au', 'org.au', 'co.nz',
-    'com.br', 'com.ar', 'com.mx', 'com.co', 'com.pe', 'com.cl', 'com.es', 'com.tr',
-  ]);
-
-  function siteDomain(value) {
-    let h = value;
-    if (/^[0-9.]+$/.test(h) || h.includes(':')) return h;
-    if (h.startsWith('www.')) h = h.slice(4);
-    const parts = h.split('.');
-    if (parts.length <= 2) return h;
-    return MULTI_PART.has(parts.slice(-2).join('.')) ? parts.slice(-3).join('.') : parts.slice(-2).join('.');
-  }
+  const siteDomain = siteDomainShared;
 
   function isActive() {
     const s = state.settings;
@@ -375,9 +385,139 @@ ytd-popup-container:has(ytd-enforcement-message-view-model),
     applyCss();
     if (isActive()) {
       startScanning();
+      startNoticeWatch();
     } else {
       stopEverything();
+      stopNoticeWatch();
     }
+  }
+
+  // -------------------------------------------------------------------------
+  // Aviso «¿El vídeo se interrumpe?»
+  // -------------------------------------------------------------------------
+  // YouTube lo pinta de dos formas: como toast (versión clásica, `#toast`)
+  // y como snackbar (versión nueva). El CSS de arriba lo tapa cuando lleva
+  // el enlace de ayuda; este observador cubre los casos en los que YouTube
+  // no pinta ese enlace, comparando el texto del aviso. Sólo se ocultan
+  // nodos que coinciden, de modo que el resto de avisos siguen visibles.
+  const NOTICE_SELECTORS = [
+    '#toast',
+    'yt-notification-action-renderer',
+    'snackbar-view-model',
+    'tp-yt-paper-toast',
+    '.ytSnackbarContainerSnackbarContainer',
+  ].join(',');
+  const NOTICE_LINK = 'a[href*="answer/3037019"]';
+  const NOTICE_TEXT =
+    /se interrumpe|experienc\w*\s+interrupt|interrupt\w*\s*video|中断/i;
+  const NOTICE_MAX_LENGTH = 500;
+
+  const noticeWatched = new Set();
+  const noticeHidden = new Set();
+  let noticeObserver = null;
+  let noticeTimer = null;
+  let noticePending = [];
+
+  function isNoticeNode(node) {
+    if (!node || node.nodeType !== 1) return false;
+    const text = node.textContent || '';
+    if (!text || text.length > NOTICE_MAX_LENGTH) return false;
+    if (node.querySelector(NOTICE_LINK)) return true;
+    return NOTICE_TEXT.test(text);
+  }
+
+  function collectNoticeNodes(root, out) {
+    if (!root || root.nodeType !== 1 || !root.querySelectorAll) return;
+    if (root.matches && root.matches(NOTICE_SELECTORS)) out.push(root);
+    for (const node of root.querySelectorAll(NOTICE_SELECTORS)) out.push(node);
+  }
+
+  function scanNotices(additions) {
+    noticeTimer = null;
+    if (!isActive()) {
+      releaseNotices();
+      return;
+    }
+    if (additions && additions.length) {
+      const found = [];
+      for (const node of additions) collectNoticeNodes(node, found);
+      for (const node of found) noticeWatched.add(node);
+    }
+    for (const node of Array.from(noticeWatched)) {
+      if (!node.isConnected) {
+        noticeWatched.delete(node);
+        noticeHidden.delete(node);
+        continue;
+      }
+      if (isNoticeNode(node)) {
+        // Se reafirma en cada pasada: YouTube puede volver a escribir el
+        // `style` del contenedor cuando reutiliza el aviso.
+        node.style.setProperty('display', 'none', 'important');
+        noticeHidden.add(node);
+      } else if (noticeHidden.has(node)) {
+        // El mismo contenedor se reutiliza para otros avisos: se restaura.
+        node.style.removeProperty('display');
+        noticeHidden.delete(node);
+      }
+    }
+  }
+
+  function queueNoticeScan(nodes) {
+    if (nodes && nodes.length) noticePending.push(...nodes);
+    if (noticeTimer) return;
+    noticeTimer = setTimeout(() => {
+      const pending = noticePending;
+      noticePending = [];
+      scanNotices(pending);
+    }, 150);
+  }
+
+  function onNoticeMutation(mutations) {
+    if (!isActive()) return;
+    const additions = [];
+    for (const mutation of mutations) {
+      if (mutation.type !== 'childList') continue;
+      for (const node of mutation.addedNodes) {
+        if (node.nodeType !== 1) continue;
+        if (
+          (node.matches && node.matches(NOTICE_SELECTORS)) ||
+          (node.querySelector && node.querySelector(NOTICE_SELECTORS))
+        ) {
+          additions.push(node);
+        }
+      }
+    }
+    // También se reevalúan los nodos ya vigilados: YouTube reutiliza el
+    // mismo contenedor cambiando sólo el texto.
+    if (additions.length || noticeWatched.size) queueNoticeScan(additions);
+  }
+
+  function releaseNotices() {
+    for (const node of noticeHidden) node.style.removeProperty('display');
+    noticeHidden.clear();
+    noticeWatched.clear();
+    noticePending = [];
+  }
+
+  function startNoticeWatch() {
+    if (noticeObserver || !document.documentElement) return;
+    noticeObserver = new MutationObserver(onNoticeMutation);
+    noticeObserver.observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+    });
+  }
+
+  function stopNoticeWatch() {
+    if (noticeObserver) {
+      noticeObserver.disconnect();
+      noticeObserver = null;
+    }
+    if (noticeTimer) {
+      clearTimeout(noticeTimer);
+      noticeTimer = null;
+    }
+    releaseNotices();
   }
 
   // -------------------------------------------------------------------------

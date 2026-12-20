@@ -10,11 +10,23 @@
  * Se ejecuta en document_start y no bloquea el render: los estilos se aplican
  * con hojas adoptadas (adoptedStyleSheets), que no sufren el CSP de la página.
  */
-(() => {
+(async () => {
   'use strict';
 
   const host = location.hostname.toLowerCase();
   if (!host || !/^https?:$/.test(location.protocol)) return;
+
+  // Utilidades compartidas: los content scripts son scripts clásicos, así que
+  // se cargan mediante import() dinámico desde el origen de la extensión.
+  let hostCandidatesShared = () => [];
+  let siteDomainShared = (value) => value;
+  try {
+    const shared = await import(chrome.runtime.getURL('shared/constants.js'));
+    hostCandidatesShared = shared.hostCandidates;
+    siteDomainShared = shared.siteDomain;
+  } catch (error) {
+    console.warn('[ClearWeb] No se pudieron cargar shared/constants.js; se usará el comportamiento por defecto.', error);
+  }
 
   const DEFAULTS = {
     enabled: true,
@@ -36,35 +48,10 @@
   };
 
   // -------------------------------------------------------------------------
-  // Utilidades de dominio
+  // Utilidades de dominio (compartidas con shared/constants.js)
   // -------------------------------------------------------------------------
-  const MULTI_PART = new Set([
-    'co.uk', 'org.uk', 'ac.uk', 'gov.uk', 'com.au', 'net.au', 'org.au', 'co.nz',
-    'co.jp', 'co.kr', 'com.br', 'com.ar', 'com.mx', 'com.co', 'com.pe', 'com.cl',
-    'com.ec', 'com.uy', 'com.ve', 'com.bo', 'com.py', 'com.do', 'com.gt', 'com.sv',
-    'com.hn', 'com.ni', 'com.pa', 'com.cr', 'com.es', 'nom.es', 'org.es', 'gob.es',
-    'edu.es', 'co.za', 'com.tr', 'com.cn', 'com.tw', 'com.hk', 'com.sg', 'com.my',
-    'com.ph', 'com.pk', 'com.eg', 'com.sa', 'com.ae', 'co.il', 'co.in', 'co.id',
-    'co.th', 'com.vn', 'com.ua', 'com.pl', 'com.ru', 'co.at', 'or.at',
-  ]);
-
-  function hostCandidates(hostname) {
-    const parts = hostname.split('.').filter(Boolean);
-    const out = [];
-    for (let i = 0; i < parts.length - 1; i += 1) out.push(parts.slice(i).join('.'));
-    return out;
-  }
-
-  function siteDomain(hostname) {
-    let value = hostname;
-    if (/^[0-9.]+$/.test(value) || value.includes(':')) return value;
-    if (value.startsWith('www.')) value = value.slice(4);
-    const parts = value.split('.');
-    if (parts.length <= 2) return value;
-    const lastTwo = parts.slice(-2).join('.');
-    if (MULTI_PART.has(lastTwo)) return parts.slice(-3).join('.');
-    return lastTwo;
-  }
+  const hostCandidates = (hostname) => hostCandidatesShared(hostname);
+  const siteDomain = (hostname) => siteDomainShared(hostname);
 
   function isAllowed(settings) {
     const list = settings.allowlist || [];

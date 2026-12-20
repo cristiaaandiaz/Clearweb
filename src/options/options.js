@@ -8,12 +8,6 @@ const state = {
   toastTimer: null,
 };
 
-const MULTI_PART = new Set([
-  'co.uk', 'org.uk', 'ac.uk', 'gov.uk', 'com.au', 'net.au', 'org.au', 'co.nz',
-  'co.jp', 'co.kr', 'com.br', 'com.ar', 'com.mx', 'com.co', 'com.pe', 'com.cl',
-  'com.es', 'com.tr', 'co.za', 'co.in', 'co.il',
-]);
-
 function send(message) {
   return chrome.runtime.sendMessage(message);
 }
